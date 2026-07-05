@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: approval
+      POSTGRES_PASSWORD: approval
+      POSTGRES_DB: approval
+    ports:
+      # Host 5433 → container 5432 to avoid clashing with other local Postgres
+      # instances. The API talks to the container over the compose network (db:5432).
+      - '5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U approval -d approval']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: approval
+      DB_PASSWORD: approval
+      DB_NAME: approval
+      # Run pending migrations automatically on boot.
+      DB_RUN_MIGRATIONS: 'true'
+    ports:
+      - '3000:3000'
+
+volumes:
+  pgdata:
